@@ -28,16 +28,20 @@ public class Zzmk implements ClientModInitializer {
 
     public static String get(String k, String def) { return CFG.getProperty(k, def); }
 
+    public static int number(String k, int def) {
+        try { return Integer.parseInt(get(k, "" + def)); } catch (NumberFormatException e) { return def; }
+    }
+
     public static void save() {
         try (Writer w = Files.newBufferedWriter(FILE)) { CFG.store(w, "Zzmk"); } catch (IOException ignored) {}
     }
 
-    public static void start(int minutes) {
+    public static void start(int seconds) {
         ENTRIES.clear();
         Popup.clear();
-        total = minutes * 60_000L;
+        total = seconds * 1000L;
         running = true;
-        endsAt = System.currentTimeMillis() + minutes * 60_000L;
+        endsAt = System.currentTimeMillis() + seconds * 1000L;
         say("Giveaway started! Type !join YourName in chat");
     }
 
@@ -48,6 +52,7 @@ public class Zzmk implements ClientModInitializer {
             if (!m.matches()) return;
             String name = m.group(1);
             if (ENTRIES.values().stream().anyMatch(name::equalsIgnoreCase)) return;
+            if (ENTRIES.size() >= number("max", 200)) return;
             if (ENTRIES.putIfAbsent(user, name) == null) Popup.add(name);
         });
     }
@@ -79,7 +84,7 @@ public class Zzmk implements ClientModInitializer {
             while (key.consumeClick()) mc.setScreen(new GiveawayScreen());
             if (running && System.currentTimeMillis() >= endsAt && !ENTRIES.isEmpty() && mc.player != null) {
                 running = false;
-                mc.setScreen(new GameScreen(new ArrayList<>(ENTRIES.values()), get("prize", "a prize")));
+                mc.setScreen(new GameScreen(new ArrayList<>(ENTRIES.values()), get("prize", "a prize"), false));
             }
         });
     }
