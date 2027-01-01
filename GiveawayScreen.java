@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 import java.util.*;
 
 public class GiveawayScreen extends Screen {
+    private final List<Button> flat = new ArrayList<>();
+    private static final String[] PRIZES = {"50M", "100M", "Elytra", "Netherite", "Spawner"};
     private static final String[] TABS = {"Giveaway", "Style", "Players"};
     private static int page;
     private final long opened = System.currentTimeMillis();
@@ -25,7 +27,7 @@ public class GiveawayScreen extends Screen {
     }
 
     private void button(String label, int x, int y, int w, Runnable r) {
-        addRenderableWidget(Button.builder(Component.literal(label), b -> r.run()).bounds(x, y, w, 20).build());
+        flat.add(addWidget(Button.builder(Component.literal(label), b -> r.run()).bounds(x, y, w, 20).build()));
     }
 
     private void cycle(String label, String key, String[] options, int x, int y) {
@@ -40,6 +42,7 @@ public class GiveawayScreen extends Screen {
     @Override
     protected void init() {
         int x = width / 2 - 150, y = height / 2 - 100;
+        flat.clear();
         for (int i = 0; i < TABS.length; i++) {
             int t = i;
             button(TABS[i], x + i * 101, y + 18, 98, () -> { page = t; rebuildWidgets(); });
@@ -49,9 +52,18 @@ public class GiveawayScreen extends Screen {
             button("Link Twitch", x + 205, y + 45, 95, () -> { Zzmk.save(); Links.twitch(twitch.getValue()); });
             box(x, y + 80, 200, "tiktok", "", "TikTok name (set in TikFinity)");
             button("Link TikTok", x + 205, y + 80, 95, () -> { Zzmk.save(); Links.tiktok(); });
-            minutes = box(x + 100, y + 115, 40, "minutes", "2", "min");
-            prize = box(x, y + 150, 190, "prize", "", "Prize: 50m, Elytra...");
-            button("★ START ★", x + 195, y + 150, 105, this::begin);
+            int mode = Popup.index("game", GameScreen.GAMES.length + 1);
+            button("< " + (mode == 0 ? "Random game" : GameScreen.GAMES[mode - 1]) + " >", x, y + 115, 190, () -> {
+                Zzmk.CFG.setProperty("game", String.valueOf((mode + 1) % (GameScreen.GAMES.length + 1)));
+                rebuildWidgets();
+            });
+            minutes = box(x + 260, y + 115, 40, "minutes", "2", "min");
+            prize = box(x, y + 150, 90, "prize", "", "Prize");
+            button("Preset >", x + 93, y + 150, 60, () -> {
+                int i = (Arrays.asList(PRIZES).indexOf(prize.getValue()) + 1) % PRIZES.length;
+                prize.setValue(PRIZES[i]);
+            });
+            button("START GIVEAWAY", x + 156, y + 150, 144, this::begin);
             button("+1 minute", x, y + 175, 98, () -> {
                 if (Zzmk.running) { Zzmk.endsAt += 60000; Zzmk.total += 60000; }
             });
@@ -63,7 +75,11 @@ public class GiveawayScreen extends Screen {
             cycle("Card position", "place", Popup.PLACES, x + 50, y + 105);
             cycle("Animations", "anim", Popup.ON_OFF, x + 50, y + 130);
             cycle("Sounds", "sound", Popup.ON_OFF, x + 50, y + 155);
-            button("Test join pop-up", x + 50, y + 180, 200, () -> { if (!Zzmk.running) Popup.add("zzmk"); });
+            button("Test pop-up", x + 50, y + 180, 98, () -> { if (!Zzmk.running) Popup.add("zzmk"); });
+            button("Test game", x + 152, y + 180, 98, () -> {
+                if (!Zzmk.running) minecraft.setScreen(new GameScreen(List.of("zzmk", "Notch", "jeb_", "Dream", "Technoblade",
+                    "Grian", "Mumbo", "Steve", "Alex", "Skeppy"), "a test", true));
+            });
         } else {
             button("Copy last winner", x, y + 175, 147, () -> {
                 String last = Zzmk.get("last", "");
@@ -90,15 +106,15 @@ public class GiveawayScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float delta) {
         int x = width / 2 - 150, y = height / 2 - 100, c = Popup.color();
         int grow = Popup.index("anim", 2) == 0 ? (int) Math.max(0, 250 - (System.currentTimeMillis() - opened)) / 10 : 0;
-        g.fill(x - 12 + grow, y - 12 + grow, x + 312 - grow, y + 212 - grow, c);
-        g.fillGradient(x - 10 + grow, y - 10 + grow, x + 310 - grow, y + 210 - grow, 0xF52A1B4D, 0xF50B0B18);
-        g.drawCenteredString(font, "✦ " + Popup.modName() + " ✦", width / 2, y, c);
+        g.fill(x - 11 + grow, y - 11 + grow, x + 311 - grow, y + 211 - grow, c);
+        g.fillGradient(x - 10 + grow, y - 10 + grow, x + 310 - grow, y + 210 - grow, 0xF8262036, 0xF81C1828);
+        g.drawCenteredString(font, Popup.modName().toUpperCase(), width / 2, y, c);
         g.fill(x + page * 101, y + 40, x + page * 101 + 98, y + 42, c);
         if (page == 0) {
             g.drawString(font, "Twitch: " + Links.twitch, x, y + 68, 0xFFB983FF);
             g.drawString(font, "TikTok: " + Links.tiktok, x, y + 103, 0xFF55FFFF);
-            g.drawString(font, "Minutes to join:", x, y + 121, 0xFFFFFFFF);
-            g.drawString(font, "Joined: " + Zzmk.ENTRIES.size(), x + 200, y + 121, 0xFFFFD700);
+            g.drawString(font, "Minutes:", x + 212, y + 121, 0xFFFFFFFF);
+            g.drawString(font, "Joined: " + Zzmk.ENTRIES.size(), x + 230, y + 138, 0xFFFFD700);
             g.drawString(font, Zzmk.running ? "Giveaway is LIVE" : "Viewers type: !join IngameName", x, y + 138, 0xFF55FF77);
         } else if (page == 2) {
             g.drawString(font, "Joined (" + Zzmk.ENTRIES.size() + ")", x, y + 50, c);
@@ -111,6 +127,14 @@ public class GiveawayScreen extends Screen {
             String[] wins = Zzmk.get("history", "").split(";");
             for (int w = 0; w < wins.length; w++)
                 g.drawString(font, font.plainSubstrByWidth(wins[w], 145), x + 155, y + 63 + w * 11, 0xFFFFFFFF);
+        }
+        for (Button b : flat) {
+            int bx = b.getX(), by = b.getY(), bw = b.getWidth();
+            String label = b.getMessage().getString();
+            boolean main = label.startsWith("START"), hover = b.isMouseOver(mx, my);
+            g.fill(bx, by, bx + bw, by + 20, hover ? c : 0xFF4A4360);
+            g.fill(bx + 1, by + 1, bx + bw - 1, by + 19, main ? (hover ? 0xFFFFDA80 : c) : hover ? 0xFF453C5E : 0xFF302A42);
+            g.drawString(font, label, bx + (bw - font.width(label)) / 2, by + 6, main ? 0xFF1C1828 : 0xFFFFFFFF, false);
         }
         super.render(g, mx, my, delta);
         if (page == 1) Popup.draw(g);

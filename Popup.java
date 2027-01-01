@@ -9,8 +9,8 @@ import java.util.*;
 
 /** Live giveaway card with timer and sliding join names. */
 public class Popup {
-    public static final String[] COLORS = {"Purple", "Red", "Green", "Blue", "Pink", "Aqua", "Orange", "Rainbow"};
-    private static final int[] RGB = {0xFFB366FF, 0xFFFF5555, 0xFF55FF77, 0xFF4C9BFF, 0xFFFF66C4, 0xFF44EEFF, 0xFFFF9933};
+    public static final String[] COLORS = {"Gold", "Purple", "Red", "Green", "Blue", "Pink", "Aqua", "Orange", "Rainbow"};
+    private static final int[] RGB = {0xFFF5C451, 0xFFB366FF, 0xFFFF5555, 0xFF55FF77, 0xFF4C9BFF, 0xFFFF66C4, 0xFF44EEFF, 0xFFFF9933};
     public static final String[] PLACES = {"Top Right", "Top Left", "Bottom Right", "Bottom Left", "Top"};
     public static final String[] ON_OFF = {"On", "Off"};
     private record Item(String name, int number, long time) {}
@@ -92,7 +92,8 @@ public class Popup {
             boolean fresh = age < 1200;
             g.fill(x + slide, row, x + 150 + slide, row + 15, fresh ? 0xF0C98A1E : 0xE02A1F4A);
             g.fill(x + slide, row, x + 3 + slide, row + 15, c);
-            g.drawString(font, it.name(), x + 8 + slide, row + 4, 0xFFFFFFFF);
+            Heads.draw(g, it.name(), x + 6 + slide, row + 2, 11);
+            g.drawString(font, it.name(), x + 21 + slide, row + 4, 0xFFFFFFFF);
             String num = "#" + it.number();
             g.drawString(font, num, x + 145 - font.width(num) + slide, row + 4, 0xFFFFE9A0);
         }
