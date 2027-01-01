@@ -1,0 +1,3 @@
+{"schemaVersion":1,"id":"zzmk","version":"${version}","name":"Zzmk Giveaway Mod","description":"Twitch and TikTok chat giveaways with minigames. Press G.",
+"environment":"client","entrypoints":{"client":["com.zzmk.Zzmk"]},
+"depends":{"fabricloader":">=0.18.0","minecraft":"1.21.11","java":">=21","fabric-api":"*"}}
